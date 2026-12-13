@@ -1,0 +1,98 @@
+name: Updates (dev branch)
+
+on:
+    push:
+        branches:
+            - dev
+        paths:
+            - "shared/**"
+            - "frontend/**"
+            - "backend/**"
+    pull_request:
+        branches:
+            - dev
+        paths:
+            - "shared/**"
+            - "frontend/**"
+            - "backend/**"
+    workflow_dispatch:
+
+env:
+    AZURE_WEBAPP_NAME: "itadakistreetseriesanalyzertemp"
+    NODE_VERSION: "24.x"
+    BRANCH_NAME: "dev"
+    SHARED_DIR_NAME: "shared"
+    FRONTEND_DIR_NAME: "frontend"
+    BACKEND_DIR_NAME: "backend"
+    DEPLOY_DIR_NAME: "deploy-temp"
+
+permissions:
+    contents: read
+
+concurrency:
+    group: dev-deploy-itadakistreetseriesanalyzertemp
+    cancel-in-progress: true
+
+jobs:
+    build-and-deploy:
+        runs-on: ubuntu-latest
+        environment:
+            name: "Development"
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Set up Node.js
+              uses: actions/setup-node@v7
+              with:
+                node-version: ${{ env.NODE_VERSION }}
+                cache: "npm"
+                cache-dependency-path: |
+                  ${{ env.SHARED_DIR_NAME }}/package-lock.json
+                  ${{ env.FRONTEND_DIR_NAME }}/package-lock.json
+                  ${{ env.BACKEND_DIR_NAME }}/package-lock.json
+
+            - name: npm clean install (/${{ env.SHARED_DIR_NAME }})
+              working-directory: ${{ env.SHARED_DIR_NAME }}
+              run: |
+                npm ci --ignore-scripts
+
+            - name: npm clean install, build, and test (/${{ env.FRONTEND_DIR_NAME }})
+              working-directory: ${{ env.FRONTEND_DIR_NAME }}
+              run: |
+                rm -rf src/${{ env.SHARED_DIR_NAME }}
+                cp -r ../${{ env.SHARED_DIR_NAME }} src/${{ env.SHARED_DIR_NAME }}
+                npm ci --ignore-scripts
+                npm run build --if-present
+                npm run test --if-present
+                cp src/environmentfiles/${{ env.BRANCH_NAME }}/robots.txt dist/robots.txt
+
+            - name: npm clean install, build, and test (/${{ env.BACKEND_DIR_NAME }})
+              working-directory: ${{ env.BACKEND_DIR_NAME }}
+              run: |
+                rm -rf ${{ env.SHARED_DIR_NAME }}
+                cp -r ../${{ env.SHARED_DIR_NAME }} ${{ env.SHARED_DIR_NAME }}
+                npm ci --ignore-scripts
+                npm run build --if-present
+                npm run test --if-present
+
+            - name: Set up deployment package
+              if: github.event_name != 'pull_request' && github.actor != 'dependabot[bot]'
+              run: |
+                rm -rf ${{ env.DEPLOY_DIR_NAME }}
+                mkdir -p ${{ env.DEPLOY_DIR_NAME }}/public
+                cp -r ${{ env.FRONTEND_DIR_NAME }}/dist/. ${{ env.DEPLOY_DIR_NAME }}/public
+                cp -r ${{ env.BACKEND_DIR_NAME }}/. ${{ env.DEPLOY_DIR_NAME }}/
+                cd ${{ env.DEPLOY_DIR_NAME }} && npm prune --omit=dev
+
+            - name: Deploy to Azure Web App
+              uses: azure/webapps-deploy@v3
+              if: github.event_name != 'pull_request' && github.actor != 'dependabot[bot]'
+              with:
+                app-name: ${{ env.AZURE_WEBAPP_NAME }}
+                publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_DEV }}
+                package: ${{ env.DEPLOY_DIR_NAME }}
+
+            - name: Check deployment website status
+              if: github.event_name != 'pull_request' && github.actor != 'dependabot[bot]'
+              run: |
+                curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors "https://${{ env.AZURE_WEBAPP_NAME }}-cwdyb2cvfyeedxff.centralus-01.azurewebsites.net/" > /dev/null
