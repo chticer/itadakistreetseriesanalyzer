@@ -18,14 +18,14 @@ The shared directory handles all code and files used by both the backend and fro
 
 ```
 cd shared
-npm install
+npm ci --ignore-scripts
 ```
 
 The backend directory handles all code and files for retrieving and using project data. The dev script within npm handles starting the server on port 11004 or a custom port as an environment variable (see the "Environment Variables" section).
 
 ```
 cd backend
-npm install
+npm ci --ignore-scripts
 npm run dev
 ```
 
@@ -33,7 +33,7 @@ The frontend directory handles all code and files for rendering the project on t
 
 ```
 cd frontend
-npm install
+npm ci --ignore-scripts
 npm run dev
 ```
 
