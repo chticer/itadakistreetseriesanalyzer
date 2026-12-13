@@ -79,8 +79,8 @@ jobs:
               if: github.event_name != 'pull_request' && github.actor != 'dependabot[bot]'
               run: |
                 rm -rf ${{ env.DEPLOY_DIR_NAME }}
-                mkdir -p ${{ env.DEPLOY_DIR_NAME }}/public
-                cp -r ${{ env.FRONTEND_DIR_NAME }}/dist/. ${{ env.DEPLOY_DIR_NAME }}/public
+                mkdir -p ${{ env.DEPLOY_DIR_NAME }}
+                cp -r ${{ env.FRONTEND_DIR_NAME }}/dist/. ${{ env.DEPLOY_DIR_NAME }}/
                 cp -r ${{ env.BACKEND_DIR_NAME }}/. ${{ env.DEPLOY_DIR_NAME }}/
                 cd ${{ env.DEPLOY_DIR_NAME }} && npm prune --omit=dev
 
