@@ -1,31 +1,55 @@
+import "bootstrap/dist/css/bootstrap.min.css";
+import "bootstrap/dist/js/bootstrap.bundle.min.js";
+import "./global.css";
+
 import React, { lazy, Suspense, useMemo } from "react";
 import ReactDOM from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { GlobalStateProvider } from "./contexts/GlobalStateContext";
-import "bootstrap/dist/css/bootstrap.min.css";
-import "bootstrap/dist/js/bootstrap.bundle.min.js";
-import "./global.css";
 import { getFrontendRoutePathsCache } from "./utils/route-paths-cache.js";
 
-const getRouteComponent = (route, pageFlag) =>
+const lazyComponentCache = {};
+
+const getLazyComponent = (directoryName, routeComponentName) =>
 {
-    if (pageFlag && !route["active"])
+    const lazyComponentCacheKey = `${directoryName}-${routeComponentName}`;
+
+    if (!lazyComponentCache[lazyComponentCacheKey])
+    {
+        if (directoryName === "pages")
+            lazyComponentCache[lazyComponentCacheKey] = lazy(() => import(`./pages/${routeComponentName}.jsx`));
+
+        if (directoryName === "layouts")
+            lazyComponentCache[lazyComponentCacheKey] = lazy(() => import(`./layouts/${routeComponentName}.jsx`));
+    }
+
+    return lazyComponentCache[lazyComponentCacheKey];
+};
+
+const getRouteComponent = (routePath, pageState) =>
+{
+    if (pageState && !routePath["active"])
         return;
 
     const routeComponent = {};
 
-    if (route["path"])
-        routeComponent["path"] = route["path"];
-    else if (route["base_path"])
-        routeComponent["path"] = route["base_path"];
+    if (routePath["path"])
+        routeComponent["path"] = routePath["path"];
+    else if (routePath["base_path"])
+        routeComponent["path"] = routePath["base_path"];
     else
         routeComponent["index"] = true;
 
-    const FrontendComponent = lazy(() => import(`./${pageFlag ? "pages" : "layouts"}/${route["component_name"]}.jsx`));
+    let directoryName = "layouts";
 
-    let ElementComponent = <FrontendComponent />;
+    if (pageState)
+        directoryName = "pages";
 
-    routeComponent["element"] = <Suspense>{ ElementComponent }</Suspense>;
+    const FrontendComponent = getLazyComponent(directoryName, routePath["component_name"]);
+
+    const ElementComponent = <FrontendComponent routeKey={routePath["key"]} />;
+
+    routeComponent["element"] = <Suspense>{ElementComponent}</Suspense>;
 
     return routeComponent;
 };

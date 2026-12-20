@@ -48,35 +48,67 @@ const initializeRoutePathsUpdate = (routePaths) =>
 
     routePaths.map((routePath) =>
     {
+        const { key: routePathKey, routes, ...routePathUpdatedFields } = routePath;
+
         databaseOperations.push
         (
             {
                 updateOne:
                 {
-                    filter: { key: routePath["key"] },
-                    update: { $setOnInsert: routePath },
+                    filter: { key: routePathKey },
+                    update:
+                    {
+                        $set: routePathUpdatedFields,
+                        $setOnInsert: { key: routePathKey }
+                    },
                     upsert: true
                 }
             }
         );
 
-        routePath["routes"].map((routePathRoute) => databaseOperations.push
-        (
-            {
-                updateOne:
+        routes.map((routePathRoute) =>
+        {
+            const { key: routePathRouteKey, active, ...routePathRouteUpdatedFields } = routePathRoute;
+
+            const routePathRouteUpdateSetFields = {};
+
+            for (const [ field, value ] of Object.entries(routePathRouteUpdatedFields))
+                routePathRouteUpdateSetFields[`routes.$[elem].${field}`] = value;
+
+            databaseOperations.push
+            (
                 {
-                    filter:
+                    updateOne:
                     {
-                        key: routePath["key"],
-                        "routes.key": { $ne: routePathRoute["key"] }
-                    },
-                    update:
-                    {
-                        $push: { routes: routePathRoute }
+                        filter:
+                        {
+                            key: routePathKey,
+                            "routes.key": routePathRouteKey
+                        },
+                        update: { $set: routePathRouteUpdateSetFields },
+                        arrayFilters: [{ "elem.key": routePathRouteKey }]
                     }
                 }
-            }
-        ));
+            );
+
+            databaseOperations.push
+            (
+                {
+                    updateOne:
+                    {
+                        filter:
+                        {
+                            key: routePathKey,
+                            "routes.key": { $ne: routePathRouteKey }
+                        },
+                        update:
+                        {
+                            $push: { routes: routePathRoute }
+                        }
+                    }
+                }
+            );
+        });
     });
 
     return databaseOperations;

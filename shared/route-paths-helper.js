@@ -6,6 +6,7 @@ const BACKEND_ROUTE_PATHS =
         key: "INDEX",
         base_path: "/",
         route_script_file_name: "index",
+        middleware_json_parser_flag: true,
         routes:
         [
             {
@@ -19,6 +20,7 @@ const BACKEND_ROUTE_PATHS =
         key: "ROUTE_PATHS",
         base_path: `${API_BASE_URL}/route-paths`,
         route_script_file_name: "route-paths",
+        middleware_json_parser_flag: true,
         routes:
         [
             {

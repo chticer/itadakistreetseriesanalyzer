@@ -1,45 +1,94 @@
 import convert from "convert";
 import { Temporal } from "temporal-polyfill";
+import { replaceContent } from "./string-manipulation.js";
 
-const getTimestampFromEpoch = (inputTime, outputFormat) =>
+const MONTH_FULL_NAMES =
 {
-    inputTime["epoch"] = inputTime["epoch"] || Temporal.Now.instant().epochMilliseconds;
-    inputTime["timezone"] = inputTime["timezone"] || Temporal.Now.timeZoneId();
+    M01: "January",
+    M02: "February",
+    M03: "March",
+    M04: "April",
+    M05: "May",
+    M06: "June",
+    M07: "July",
+    M08: "August",
+    M09: "September",
+    M10: "October",
+    M11: "November",
+    M12: "December"
+};
 
-    const instant = Temporal.Instant.fromEpochMilliseconds(inputTime["epoch"]);
+const getEpochMilliseconds = () => Temporal.Now.instant().epochMilliseconds;
 
-    const zonedDateTime = instant.toZonedDateTimeISO(inputTime["timezone"]);
+const getInstant = (inputTime) => Temporal.Instant.fromEpochMilliseconds(inputTime["epoch"] || getEpochMilliseconds());
+
+const getZonedDateTime = (inputTime, instant) => instant.toZonedDateTimeISO(inputTime["timezone"] || Temporal.Now.timeZoneId());
+
+const formatDateTime = (dateTime, outputFormat) =>
+{
+    if (!outputFormat)
+    {
+        if (dateTime instanceof Temporal.PlainDateTime)
+            return dateTime.toString();
+
+        if (dateTime.offset === "+00:00")
+            return dateTime.toInstant().toString();
+
+        return dateTime.toString({ timeZoneName: "never" });
+    }
 
     const timestampPatterns =
     {
-        "YYYY": zonedDateTime.year.toString(),
-        "YY": zonedDateTime.year.toString().slice(-2),
-        "MM": zonedDateTime.month.toString().padStart(2, "0"),
-        "M": zonedDateTime.month.toString(),
-        "DD": zonedDateTime.day.toString().padStart(2, "0"),
-        "D": zonedDateTime.day.toString(),
-        "HH": zonedDateTime.hour.toString().padStart(2, "0"),
-        "H": zonedDateTime.hour.toString(),
-        "mm": zonedDateTime.minute.toString().padStart(2, "0"),
-        "ss": zonedDateTime.second.toString().padStart(2, "0"),
-        "Z": zonedDateTime.offset
+        YYYY: dateTime.year.toString(),
+        YY: dateTime.year.toString().substring(2),
+        MMMM: MONTH_FULL_NAMES[dateTime["monthCode"]],
+        MMM: MONTH_FULL_NAMES[dateTime["monthCode"]].substring(0, 3),
+        MM: dateTime.month.toString().padStart(2, "0"),
+        M: dateTime.month.toString(),
+        DD: dateTime.day.toString().padStart(2, "0"),
+        D: dateTime.day.toString(),
+        HH: dateTime.hour.toString().padStart(2, "0"),
+        H: dateTime.hour.toString(),
+        mm: dateTime.minute.toString().padStart(2, "0"),
+        ss: dateTime.second.toString().padStart(2, "0"),
+        Z: ""
     };
 
-    return outputFormat.replace(new RegExp(Object.keys(timestampPatterns).join("|"), "g"), (timestampPattern) => timestampPatterns[timestampPattern]);
+    if (!(dateTime instanceof Temporal.PlainDateTime))
+    {
+        timestampPatterns["Z"] = "Z";
+
+        if (dateTime.offset !== "+00:00")
+            timestampPatterns["Z"] = dateTime.offset;
+    }
+
+    return replaceContent(outputFormat, timestampPatterns);
+};
+
+const getTimestampFromEpoch = (inputTime, outputFormat) =>
+{
+    const instant = getInstant(inputTime);
+
+    const zonedDateTime = getZonedDateTime(inputTime, instant);
+
+    return formatDateTime(zonedDateTime, outputFormat);
 };
 
 export const getTimestampFromEpochSeconds = (inputTime, outputFormat) =>
 {
-    try
-    {
-        inputTime["epoch"] = inputTime["epoch"] * convert(1, "seconds").to("milliseconds");
+    const epochSeconds = Number(inputTime["epoch"]);
 
-        return getTimestampFromEpoch(inputTime, outputFormat);
-    }
-    catch
-    {
-        return getTimestampFromEpoch({}, outputFormat);
-    }
+    if (!Number.isFinite(epochSeconds))
+        return getTimestampFromEpoch({ timezone: inputTime["timezone"] }, outputFormat);
+
+    return getTimestampFromEpoch
+    (
+        {
+            ...inputTime,
+            epoch: epochSeconds * convert(1, "seconds").to("milliseconds")
+        },
+        outputFormat
+    );
 };
 
 export const getTimestampFromEpochMilliseconds = (inputTime, outputFormat) => getTimestampFromEpoch(inputTime, outputFormat);
