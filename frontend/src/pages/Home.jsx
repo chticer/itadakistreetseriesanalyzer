@@ -6,13 +6,9 @@ import Title from "../components/Title";
 import CarouselContainer from "../components/CarouselContainer";
 import RegionContainer from "../components/RegionContainer";
 
-const Home = () =>
+const Home = ({ routeKey }) =>
 {
     const FRONTEND_ROUTE_PATHS_MAPPING = getFrontendRoutePathsMappingCache();
-
-    const PATH = FRONTEND_ROUTE_PATHS_MAPPING.INDEX.INDEX.FULL_PATH;
-
-    const TitleComponent = () => <Title path={PATH} />;
 
     const GAMES_PATH = FRONTEND_ROUTE_PATHS_MAPPING.INDEX.GAMES.FULL_PATH;
 
@@ -137,7 +133,7 @@ const Home = () =>
 
     return (
     <>
-        <TitleComponent />
+        <Title routeKey={routeKey} />
 
         <main>
             <div>

@@ -1,15 +1,9 @@
 import { Link } from "react-router-dom";
-import { getFrontendRoutePathsCache, getFrontendRoutePathsMappingCache, getFrontendRoutePathsStatusesCache } from "../utils/route-paths-cache.js";
+import { getFrontendRoutePathsCache, getFrontendRoutePathsStatusesCache } from "../utils/route-paths-cache.js";
 import Title from "../components/Title";
 
-const Sitemap = () =>
+const Sitemap = ({ routeKey }) =>
 {
-    const FRONTEND_ROUTE_PATHS_MAPPING = getFrontendRoutePathsMappingCache();
-
-    const PATH = FRONTEND_ROUTE_PATHS_MAPPING.INDEX.SITEMAP.FULL_PATH;
-
-    const TitleComponent = () => <Title path={PATH} />;
-
     const FRONTEND_ROUTE_PATHS = getFrontendRoutePathsCache();
     const FRONTEND_ROUTE_PATHS_STATUSES = getFrontendRoutePathsStatusesCache();
 
@@ -21,7 +15,7 @@ const Sitemap = () =>
 
     return (
     <>
-        <TitleComponent />
+        <Title routeKey={routeKey} />
 
         <main>
             <div>
