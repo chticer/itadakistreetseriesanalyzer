@@ -16,6 +16,13 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 
+const middlewareJSONParserRegistration = async (routePaths) => await Promise.all(routePaths.map(async (routePath) =>
+{
+    const routeModule = await import(`./routes/${routePath["route_script_file_name"]}.js`);
+
+    app.use(routePath["base_path"], routeModule.default);
+}));
+
 const startup = async () =>
 {
     try
@@ -64,9 +71,6 @@ const startup = async () =>
 
         app.use(cors());
 
-        app.use(express.json());
-        app.use(express.urlencoded({ extended: true }));
-
         await syncRoutePaths();
 
         console.log("Synced all route paths cache");
@@ -75,16 +79,16 @@ const startup = async () =>
 
         console.log("Initialized route paths cache");
 
-        app.use(BackendRouteRegistryGuard);
-
         const backendRoutePathsCache = getBackendRoutePathsCache();
 
-        await Promise.all(backendRoutePathsCache.map(async (routePath) =>
-        {
-            const backendRouteModule = await import(`./routes/${routePath["route_script_file_name"]}.js`);
+        await middlewareJSONParserRegistration(backendRoutePathsCache.filter((routePath) => !routePath["middleware_json_parser_flag"]));
 
-            app.use(routePath["base_path"], backendRouteModule.default);
-        }));
+        app.use(express.json());
+        app.use(express.urlencoded({ extended: true }));
+
+        app.use(BackendRouteRegistryGuard);
+
+        await middlewareJSONParserRegistration(backendRoutePathsCache.filter((routePath) => routePath["middleware_json_parser_flag"]));
 
         app.use(express.static(path.join(__dirname, "/")));
 

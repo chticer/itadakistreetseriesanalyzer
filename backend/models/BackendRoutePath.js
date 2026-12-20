@@ -6,6 +6,7 @@ const backendRoutePathSchema = new mongoose.Schema
         key: String,
         base_path: String,
         route_script_file_name: String,
+        middleware_json_parser_flag: Boolean,
         routes:
         [
             {
