@@ -1,5 +1,6 @@
 import convert from "convert";
 import { Temporal } from "temporal-polyfill";
+import { replaceContent } from "./string-manipulation.js";
 
 const MONTH_FULL_NAMES =
 {
@@ -61,7 +62,7 @@ const formatDateTime = (dateTime, outputFormat) =>
             timestampPatterns["Z"] = dateTime.offset;
     }
 
-    return outputFormat.replace(new RegExp(Object.keys(timestampPatterns).join("|"), "g"), (timestampPattern) => timestampPatterns[timestampPattern]);
+    return replaceContent(outputFormat, timestampPatterns);
 };
 
 const getTimestampFromEpoch = (inputTime, outputFormat) =>
